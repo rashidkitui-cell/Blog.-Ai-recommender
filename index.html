@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compass — AI-Powered Course Recommendation System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16233F;
+    --ink-2:#22314f;
+    --paper:#F6F2E7;
+    --paper-2:#EFE8D6;
+    --gold:#C79A3D;
+    --gold-dark:#a97f2c;
+    --forest:#33513C;
+    --clay:#A94433;
+    --slate:#5C6470;
+    --line:#DDD3BE;
+    --white:#FFFDF8;
+    --radius:10px;
+    --shadow: 0 8px 24px rgba(22,35,63,0.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    color:var(--ink);
+    margin:0;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:inherit;}
+  button{font-family:'Inter',sans-serif;cursor:pointer;}
+  ::selection{background:var(--gold);color:var(--ink);}
+
+  /* ---------- Buttons & fields ---------- */
+  .btn{
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:var(--white);
+    padding:11px 20px;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:0.2px;
+    transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+  }
+  .btn:hover{transform:translateY(-1px); box-shadow:var(--shadow);}
+  .btn:active{transform:translateY(0);}
+  .btn-gold{background:var(--gold); border-color:var(--gold); color:var(--ink);}
+  .btn-ghost{background:transparent; color:var(--ink); border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--ink);}
+  .btn-danger{background:transparent;color:var(--clay);border:1px solid var(--clay);}
+  .btn-sm{padding:7px 12px; font-size:12.5px; border-radius:6px;}
+  .btn[disabled]{opacity:.45; cursor:not-allowed; transform:none;}
+
+  .field{margin-bottom:16px;}
+  .field label{display:block; font-size:12.5px; font-weight:600; color:var(--slate); margin-bottom:6px; letter-spacing:0.3px; text-transform:uppercase;}
+  .field input, .field select, .field textarea{
+    width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:8px;
+    background:var(--white); font-size:14.5px; color:var(--ink); font-family:inherit;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    outline:2px solid var(--gold); outline-offset:1px; border-color:var(--gold-dark);
+  }
+  .field-row{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .hint{font-size:12.5px; color:var(--slate); margin-top:4px;}
+  .error-text{font-size:12.5px; color:var(--clay); margin-top:6px; font-weight:600;}
+
+  .chip-grid{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{
+    padding:8px 14px; border-radius:999px; border:1px solid var(--line);
+    background:var(--white); font-size:13px; font-weight:500; user-select:none;
+  }
+  .chip.on{background:var(--ink); color:var(--white); border-color:var(--ink);}
+  .subject-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px;}
+  .subject-item{display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid var(--line); border-radius:8px; padding:9px 10px; background:var(--white);}
+  .subject-item.on{border-color:var(--gold-dark); background:#fbf5e8;}
+  .subject-item label{display:flex; gap:8px; align-items:center; font-size:13.5px; font-weight:500;}
+  .subject-item select{width:78px; padding:5px 6px; font-size:12.5px;}
+
+  /* ---------- Shell / layout ---------- */
+  #app{min-height:100vh;}
+  .center-screen{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;}
+  .auth-card{
+    width:100%; max-width:420px; background:var(--white); border:1px solid var(--line);
+    border-radius:16px; padding:36px 32px; box-shadow:var(--shadow);
+  }
+  .brand{display:flex; align-items:center; gap:10px; margin-bottom:6px;}
+  .brand-mark{width:34px;height:34px;flex:0 0 auto;}
+  .brand-name{font-family:'Fraunces',serif; font-weight:700; font-size:19px;}
+  .brand-tag{font-size:12px; color:var(--slate); margin-top:2px;}
+
+  .app-shell{display:flex; min-height:100vh;}
+  .sidebar{
+    width:250px; background:var(--ink); color:var(--paper); flex:0 0 auto;
+    display:flex; flex-direction:column; padding:22px 16px; gap:4px;
+  }
+  .sidebar .brand-name{color:var(--white);}
+  .sidebar .brand-tag{color:#9AA6BE;}
+  .side-link{
+    display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px;
+    color:#C9D2E4; font-size:13.5px; font-weight:500; background:transparent; border:none; text-align:left; width:100%;
+  }
+  .side-link:hover{background:rgba(255,255,255,0.06); color:var(--white);}
+  .side-link.active{background:var(--gold); color:var(--ink); font-weight:700;}
+  .side-divider{height:1px; background:rgba(255,255,255,0.12); margin:14px 0;}
+  .side-foot{margin-top:auto; font-size:11.5px; color:#8792AC; line-height:1.5;}
+
+  .main{flex:1; display:flex; flex-direction:column; min-width:0;}
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; padding:16px 28px;
+    border-bottom:1px solid var(--line); background:var(--white);
+  }
+  .topbar h2{font-size:18px;}
+  .topbar .fig-ref{font-size:11.5px; color:var(--slate); margin-top:2px; font-family:'IBM Plex Mono',monospace;}
+  .role-pill{font-size:11.5px; padding:5px 10px; border-radius:999px; background:var(--paper-2); border:1px solid var(--line); font-weight:600;}
+  .content{padding:28px; flex:1; overflow-y:auto;}
+  .grid-2{display:grid; grid-template-columns:1.1fr 0.9fr; gap:22px;}
+  @media (max-width:900px){ .grid-2{grid-template-columns:1fr;} .field-row{grid-template-columns:1fr;} .app-shell{flex-direction:column;} .sidebar{width:100%; flex-direction:row; overflow-x:auto;} .side-foot{display:none;} }
+
+  .card{background:var(--white); border:1px solid var(--line); border-radius:14px; padding:24px; box-shadow:var(--shadow);}
+  .card + .card{margin-top:18px;}
+  .section-title{font-size:12.5px; font-weight:700; letter-spacing:0.6px; text-transform:uppercase; color:var(--gold-dark); margin-bottom:10px;}
+
+  .stepper{display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap;}
+  .step{display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; border:1px solid var(--line); font-size:12.5px; font-weight:600; color:var(--slate); background:var(--white);}
+  .step.done{border-color:var(--forest); color:var(--forest);}
+  .step.current{border-color:var(--ink); color:var(--ink); background:var(--paper-2);}
+
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:0.4px; color:var(--slate); border-bottom:1px solid var(--line); padding:8px 10px;}
+  td{padding:10px; border-bottom:1px solid var(--line); vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .badge{display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700;}
+  .badge-pending{background:#FBEBD8; color:#8A5A1D;}
+  .badge-responded{background:#E1EEE3; color:var(--forest);}
+
+  .rec-primary{display:flex; gap:20px; align-items:center; flex-wrap:wrap;}
+  .rec-alt{display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid var(--line);}
+  .rec-alt:last-child{border-bottom:none;}
+  .stat-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:6px;}
+  .stat-box{border:1px solid var(--line); border-radius:10px; padding:16px; background:var(--paper-2);}
+  .stat-box .num{font-family:'IBM Plex Mono',monospace; font-size:24px; font-weight:600; color:var(--ink);}
+  .stat-box .lbl{font-size:11.5px; color:var(--slate); margin-top:2px;}
+
+  .banner{display:flex; gap:12px; align-items:flex-start; padding:14px 16px; border-radius:10px; border:1px solid var(--line); background:var(--paper-2); font-size:13px; margin-bottom:18px;}
+  .banner.warn{background:#FBF0E4; border-color:#EBCFA0;}
+  .banner.good{background:#E8F1E9; border-color:#BCD8C0;}
+
+  .toast{
+    position:fixed; bottom:24px; right:24px; background:var(--ink); color:var(--white);
+    padding:14px 18px; border-radius:10px; font-size:13.5px; box-shadow:var(--shadow); max-width:340px; z-index:50;
+  }
+  .link-btn{background:none;border:none;color:var(--gold-dark);font-weight:600;font-size:13px;padding:0;text-decoration:underline;}
+
+  @media print{
+    .no-print{display:none !important;}
+    body{background:white;}
+    .app-shell{display:block;}
+    .content{padding:0;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* =========================================================================
+   COMPASS — AI-Powered Course Recommendation System (interactive prototype)
+   Built to mirror the interfaces described in Chapter Four of the thesis:
+   registration, login, applicant profiling, academic qualification capture,
+   interests/skills/career capture, AI recommendation, alternative
+   recommendations, recommendation report, and the administration module.
+   ========================================================================= */
+
+const ADMIN_CODE = "ADMIN2026";
+const ADMIN_EMAIL = "rashid.yusuf@student.utamu.ac.ug";
+const SUBJECTS = ["Mathematics","Physics","Chemistry","Biology","Economics","Geography","History",
+  "Literature in English","Divinity/CRE","Islamic Religious Education","Agriculture","Fine Art","Computer Studies/ICT","Entrepreneurship"];
+const INTEREST_TAGS = ["Technology & Computing","Business & Finance","Healthcare & Medicine","Law & Justice",
+  "Arts & Design","Media & Communication","Agriculture & Environment","Engineering & Construction","Teaching & Education","Science & Research"];
+
+const DEFAULT_PROGRAMMES = [
+  {id:"p1", name:"Bachelor of Software Engineering", university:"Uganda Technology And Management University", subjects:["Mathematics"], interests:["Technology & Computing"], careers:["software developer","programmer","IT specialist"]},
+  {id:"p2", name:"Bachelor of Computer Science", university:"Makerere University", subjects:["Mathematics"], interests:["Technology & Computing","Science & Research"], careers:["data scientist","software engineer","researcher"]},
+  {id:"p3", name:"Bachelor of Medicine and Surgery (MBChB)", university:"Makerere University", subjects:["Biology","Chemistry"], interests:["Healthcare & Medicine","Science & Research"], careers:["doctor","medical officer","surgeon"]},
+  {id:"p4", name:"Bachelor of Nursing Science", university:"Kyambogo University", subjects:["Biology","Chemistry"], interests:["Healthcare & Medicine"], careers:["nurse","health worker"]},
+  {id:"p5", name:"Bachelor of Laws (LLB)", university:"Makerere University", subjects:["History","Literature in English","Economics"], interests:["Law & Justice"], careers:["lawyer","advocate","judge","legal officer"]},
+  {id:"p6", name:"Bachelor of Business Administration", university:"UTAMU", subjects:["Economics","Mathematics","Entrepreneurship"], interests:["Business & Finance"], careers:["manager","entrepreneur","accountant","business analyst"]},
+  {id:"p7", name:"Bachelor of Economics and Statistics", university:"Makerere University", subjects:["Economics","Mathematics"], interests:["Business & Finance","Science & Research"], careers:["economist","statistician","policy analyst"]},
+  {id:"p8", name:"Bachelor of Civil Engineering", university:"Kyambogo University", subjects:["Mathematics","Physics"], interests:["Engineering & Construction"], careers:["engineer","site supervisor","construction manager"]},
+  {id:"p9", name:"Bachelor of Architecture", university:"Makerere University", subjects:["Mathematics","Physics","Fine Art"], interests:["Arts & Design","Engineering & Construction"], careers:["architect","designer"]},
+  {id:"p10", name:"Bachelor of Agriculture and Rural Innovation", university:"Gulu University", subjects:["Biology","Chemistry","Agriculture"], interests:["Agriculture & Environment"], careers:["agronomist","farm manager","agricultural officer"]},
+  {id:"p11", name:"Bachelor of Journalism and Communication", university:"Uganda Christian University", subjects:["Literature in English","History"], interests:["Media & Communication","Arts & Design"], careers:["journalist","broadcaster","communications officer"]},
+  {id:"p12", name:"Bachelor of Education (Science)", university:"Kyambogo University", subjects:["Mathematics","Biology","Chemistry","Physics"], interests:["Teaching & Education"], careers:["teacher","educator","lecturer"]}
+];
+
+/* ---------------- storage helpers ---------------- */
+async function getShared(key, fallback){
+  try{ const r = await window.storage.get(key, true); return r ? JSON.parse(r.value) : fallback; }
+  catch(e){ return fallback; }
+}
+async function setShared(key, val){
+  try{ await window.storage.set(key, JSON.stringify(val), true); }
+  catch(e){ console.error("storage set failed", key, e); }
+}
+async function getPersonal(key, fallback){
+  try{ const r = await window.storage.get(key, false); return r ? JSON.parse(r.value) : fallback; }
+  catch(e){ return fallback; }
+}
+async function setPersonal(key, val){
+  try{ await window.storage.set(key, JSON.stringify(val), false); }
+  catch(e){ console.error("storage set failed", key, e); }
+}
+
+async function ensureProgrammesSeeded(){
+  const existing = await getShared("programmes", null);
+  if(!existing){ await setShared("programmes", DEFAULT_PROGRAMMES); return DEFAULT_PROGRAMMES; }
+  return existing;
+}
+
+/* ---------------- app state ---------------- */
+let state = {
+  view: "landing",           // landing | register | login | adminLogin | app | admin
+  role: null,                // "applicant" | "admin"
+  currentUser: null,         // {name,email,phone}
+  profile: null,             // academic/interests/career profile of current applicant
+  profileStep: 0,
+  recommendations: null,     // computed on demand
+  users: [],
+  programmes: [],
+  requests: [],
+  adminTab: "overview",
+  toast: null,
+  editingProgId: null,
+};
+
+function emptyProfile(){
+  return { subjects:{}, interests:[], aspiration:"" };
+}
+
+function scoreProgramme(profile, prog){
+  let score=0, max=0;
+  max += prog.subjects.length*2;
+  prog.subjects.forEach(s=>{ if(profile.subjects[s]) score+=2; });
+  max += prog.interests.length*2;
+  prog.interests.forEach(i=>{ if(profile.interests.includes(i)) score+=2; });
+  const asp = (profile.aspiration||"").toLowerCase();
+  max += prog.careers.length*1;
+  prog.careers.forEach(c=>{ if(asp && asp.includes(c.toLowerCase())) score+=1; });
+  return max ? Math.round((score/max)*100) : 0;
+}
+
+function computeRecommendations(profile, programmes){
+  const scored = programmes.map(p=>({...p, match:scoreProgramme(profile,p)}));
+  scored.sort((a,b)=>b.match-a.match);
+  return scored;
+}
+
+function gaugeSVG(percent, size){
+  size = size || 132;
+  const r = size/2 - 12, c = size/2, circ = 2*Math.PI*r;
+  const offset = circ - (Math.max(0,Math.min(100,percent))/100)*circ;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#22314f" stroke-width="10"/>
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#C79A3D" stroke-width="10" stroke-linecap="round"
+      stroke-dasharray="${circ}" stroke-dashoffset="${offset}" transform="rotate(-90 ${c} ${c})"/>
+    <text x="${c}" y="${c-2}" text-anchor="middle" font-size="24" font-weight="700" fill="#16233F" font-family="IBM Plex Mono, monospace">${percent}%</text>
+    <text x="${c}" y="${c+18}" text-anchor="middle" font-size="10" fill="#5C6470" font-family="Inter, sans-serif" letter-spacing="1.5">MATCH</text>
+  </svg>`;
+}
+
+function logoSVG(size){
+  size = size || 34;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="17" cy="17" r="15.5" fill="none" stroke="#C79A3D" stroke-width="2"/>
+    <path d="M17 7 L21.5 17 L17 27 L12.5 17 Z" fill="#C79A3D"/>
+    <circle cx="17" cy="17" r="2.4" fill="#16233F"/>
+  </svg>`;
+}
+
+function showToast(msg, ms){
+  state.toast = msg; render();
+  setTimeout(()=>{ if(state.toast===msg){ state.toast=null; render(); } }, ms||3400);
+}
+
+function mailtoNotifyAdmin(subject, body){
+  const url = `mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  try{ window.open(url, "_blank"); }catch(e){ console.error(e); }
+  return url;
+}
+
+/* ---------------- init ---------------- */
+async function init(){
+  state.programmes = await ensureProgrammesSeeded();
+  state.users = await getShared("users", []);
+  state.requests = await getShared("requests", []);
+  const session = await getPersonal("session", null);
+  if(session && session.role==="applicant"){
+    const u = state.users.find(x=>x.email===session.email);
+    if(u){ state.currentUser=u; state.role="applicant"; state.profile=u.profile||emptyProfile(); state.view="app"; }
+  }
+  render();
+}
+
+/* ---------------- render root ---------------- */
+function render(){
+  const app = document.getElementById("app");
+  let html = "";
+  if(state.view==="landing") html = viewLanding();
+  else if(state.view==="register") html = viewRegister();
+  else if(state.view==="login") html = viewLogin();
+  else if(state.view==="adminLogin") html = viewAdminLogin();
+  else if(state.view==="app") html = viewApplicantShell();
+  else if(state.view==="admin") html = viewAdminShell();
+  if(state.toast) html += `<div class="toast">${state.toast}</div>`;
+  app.innerHTML = html;
+  bindGlobalHandlers();
+}
+
+function nav(view){ state.view=view; render(); }
+window.nav = nav;
+
+/* ---------------- LANDING ---------------- */
+function viewLanding(){
+  return `
+  <div class="center-screen">
+    <div style="max-width:920px; width:100%;">
+      <div style="text-align:center; margin-bottom:34px;">
+        <div style="display:flex;justify-content:center;margin-bottom:14px;">${logoSVG(52)}</div>
+        <h1 class="display" style="font-size:34px;">Compass</h1>
+        <div style="font-size:14.5px; color:var(--slate); margin-top:6px; max-width:520px; margin-left:auto; margin-right:auto;">
+          AI-Powered Course Recommendation System — personalised academic programme guidance for university applicants in Uganda.
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+        <div class="card" style="text-align:left;">
+          <div class="section-title">For applicants</div>
+          <h3 style="font-size:19px; margin-bottom:8px;">Find a programme that fits you</h3>
+          <div style="font-size:13.5px; color:var(--slate); margin-bottom:18px; line-height:1.55;">
+            Register, complete your academic and interest profile, and receive an AI-generated
+            recommendation plus alternative programmes to consider.
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-gold" onclick="nav('register')">Create account</button>
+            <button class="btn btn-ghost" onclick="nav('login')">Log in</button>
+          </div>
+        </div>
+        <div class="card" style="text-align:left;">
+          <div class="section-title">For administrators</div>
+          <h3 style="font-size:19px; margin-bottom:8px;">Manage programmes &amp; requests</h3>
+          <div style="font-size:13.5px; color:var(--slate); margin-bottom:18px; line-height:1.55;">
+            Review applicant submissions, respond to requests, and maintain the programme,
+            requirements and recommendation data used by the engine.
+          </div>
+          <button class="btn btn-ghost" onclick="nav('adminLogin')">Administrator access</button>
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:26px; font-size:12px; color:var(--slate);">
+        Prototype system built from Chapter Four (System Development, Implementation and Evaluation).
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- REGISTER (Figure 4.1) ---------------- */
+function viewRegister(){
+  return `
+  <div class="center-screen">
+    <div class="auth-card">
+      <div class="brand"><div class="brand-mark">${logoSVG(34)}</div>
+        <div><div class="brand-name">Compass</div><div class="brand-tag">Applicant registration</div></div>
+      </div>
+      <div class="hint mono" style="margin-bottom:18px;">Figure 4.1 — User registration interface</div>
+      <form id="registerForm">
+        <div class="field"><label>Full name</label><input required name="name" placeholder="e.g. Amina Nakato"/></div>
+        <div class="field"><label>Email address</label><input required type="email" name="email" placeholder="you@example.com"/></div>
+        <div class="field"><label>Phone number</label><input required name="phone" placeholder="07XXXXXXXX"/></div>
+        <div class="field"><label>Password</label><input required type="password" name="password" minlength="4" placeholder="Choose a password"/></div>
+        <div id="regError" class="error-text" style="display:none;"></div>
+        <button class="btn btn-gold" style="width:100%; margin-top:6px;" type="submit">Create account</button>
+      </form>
+      <div style="text-align:center; margin-top:16px; font-size:13px; color:var(--slate);">
+        Already registered? <button class="link-btn" onclick="nav('login')">Log in</button>
+      </div>
+      <div style="text-align:center; margin-top:8px;"><button class="link-btn" onclick="nav('landing')">← Back</button></div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- LOGIN (Figure 4.2) ---------------- */
+function viewLogin(){
+  return `
+  <div class="center-screen">
+    <div class="auth-card">
+      <div class="brand"><div class="brand-mark">${logoSVG(34)}</div>
+        <div><div class="brand-name">Compass</div><div class="brand-tag">Applicant login</div></div>
+      </div>
+      <div class="hint mono" style="margin-bottom:18px;">Figure 4.2 — Login interface</div>
+      <form id="loginForm">
+        <div class="field"><label>Email address</label><input required type="email" name="email" placeholder="you@example.com"/></div>
+        <div class="field"><label>Password</label><input required type="password" name="password" placeholder="Your password"/></div>
+        <div id="loginError" class="error-text" style="display:none;"></div>
+        <button class="btn btn-gold" style="width:100%; margin-top:6px;" type="submit">Log in</button>
+      </form>
+      <div style="text-align:center; margin-top:16px; font-size:13px; color:var(--slate);">
+        New here? <button class="link-btn" onclick="nav('register')">Create an account</button>
+      </div>
+      <div style="text-align:center; margin-top:8px;"><button class="link-btn" onclick="nav('landing')">← Back</button></div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- ADMIN LOGIN ---------------- */
+function viewAdminLogin(){
+  return `
+  <div class="center-screen">
+    <div class="auth-card">
+      <div class="brand"><div class="brand-mark">${logoSVG(34)}</div>
+        <div><div class="brand-name">Compass</div><div class="brand-tag">Administration module</div></div>
+      </div>
+      <div class="hint mono" style="margin-bottom:18px;">Figure 4.9 — Administrator access</div>
+      <form id="adminLoginForm">
+        <div class="field"><label>Administrator name</label><input required name="name" placeholder="e.g. Rashid Yusuf"/></div>
+        <div class="field"><label>Access code</label><input required type="password" name="code" placeholder="Enter access code"/></div>
+        <div class="hint">Prototype access code: <span class="mono">${ADMIN_CODE}</span> — this is a demo credential, not a real security boundary.</div>
+        <div id="adminError" class="error-text" style="display:none;"></div>
+        <button class="btn btn-gold" style="width:100%; margin-top:14px;" type="submit">Enter admin dashboard</button>
+      </form>
+      <div style="text-align:center; margin-top:16px;"><button class="link-btn" onclick="nav('landing')">← Back</button></div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- APPLICANT SHELL ---------------- */
+function applicantSideLinks(){
+  const items = [
+    ["profile","My profile"],
+    ["qualifications","Academic qualifications"],
+    ["interests","Interests & career"],
+    ["recommendations","Recommendations"],
+    ["report","Recommendation report"],
+  ];
+  return items.map(([k,label])=>`<button class="side-link ${state.appTab===k?'active':''}" onclick="setAppTab('${k}')">${label}</button>`).join("");
+}
+function setAppTab(tab){ state.appTab = tab; render(); }
+window.setAppTab = setAppTab;
+
+function viewApplicantShell(){
+  if(!state.appTab) state.appTab = "profile";
+  const figRef = {
+    profile:"Figure 4.3 — Applicant profile interface",
+    qualifications:"Figure 4.4 — Academic qualifications interface",
+    interests:"Figure 4.5 — Interests, skills and career aspirations interface",
+    recommendations:"Figure 4.6 / 4.7 — Recommendations and alternatives",
+    report:"Figure 4.8 — Recommendation report",
+  }[state.appTab];
+  const titles = {
+    profile:"My profile", qualifications:"Academic qualifications",
+    interests:"Interests & career aspirations", recommendations:"Course recommendations",
+    report:"Recommendation report"
+  };
+  let body = "";
+  if(state.appTab==="profile") body = tabProfile();
+  else if(state.appTab==="qualifications") body = tabQualifications();
+  else if(state.appTab==="interests") body = tabInterests();
+  else if(state.appTab==="recommendations") body = tabRecommendations();
+  else if(state.appTab==="report") body = tabReport();
+
+  return `
+  <div class="app-shell">
+    <div class="sidebar no-print">
+      <div class="brand"><div class="brand-mark">${logoSVG(30)}</div><div><div class="brand-name">Compass</div><div class="brand-tag">Applicant workspace</div></div></div>
+      <div class="side-divider"></div>
+      ${applicantSideLinks()}
+      <div class="side-divider"></div>
+      <button class="side-link" onclick="logout()">Log out</button>
+      <div class="side-foot">Signed in as<br><strong style="color:#E4E9F2;">${state.currentUser?.name||""}</strong></div>
+    </div>
+    <div class="main">
+      <div class="topbar no-print">
+        <div><h2>${titles[state.appTab]}</h2><div class="fig-ref">${figRef}</div></div>
+        <div class="role-pill">Applicant</div>
+      </div>
+      <div class="content">${body}</div>
+    </div>
+  </div>`;
+}
+
+function stepperHTML(){
+  const steps = [["profile","Profile"],["qualifications","Qualifications"],["interests","Interests & career"],["recommendations","Recommendations"]];
+  const order = steps.map(s=>s[0]);
+  const idx = order.indexOf(state.appTab);
+  return `<div class="stepper">${steps.map(([k,label],i)=>{
+    const cls = i<idx?"done":(i===idx?"current":"");
+    return `<div class="step ${cls}">${i+1}. ${label}</div>`;
+  }).join("")}</div>`;
+}
+
+function tabProfile(){
+  const u = state.currentUser;
+  const req = (state.requests||[]).filter(r=>r.applicantEmail===u.email).sort((a,b)=>b.submittedAt-a.submittedAt);
+  const last = req[0];
+  return `
+  ${stepperHTML()}
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-title">Account details</div>
+      <table>
+        <tr><td style="color:var(--slate);width:140px;">Full name</td><td><strong>${u.name}</strong></td></tr>
+        <tr><td style="color:var(--slate);">Email</td><td>${u.email}</td></tr>
+        <tr><td style="color:var(--slate);">Phone</td><td>${u.phone||"—"}</td></tr>
+        <tr><td style="color:var(--slate);">Registered</td><td>${new Date(u.registeredAt).toLocaleDateString()}</td></tr>
+      </table>
+      <div style="margin-top:18px; font-size:13px; color:var(--slate); line-height:1.6;">
+        Complete your academic qualifications and interests, then generate your AI-powered
+        course recommendation. You can update your profile and re-generate recommendations at any time.
+      </div>
+      <div style="margin-top:16px;"><button class="btn btn-gold" onclick="setAppTab('qualifications')">Continue to academic qualifications</button></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Request status</div>
+      ${ last ? `
+        <div class="hint" style="margin-bottom:10px;">Last submitted ${new Date(last.submittedAt).toLocaleString()}</div>
+        <span class="badge ${last.status==='responded'?'badge-responded':'badge-pending'}">${last.status==='responded'?'Responded':'Pending review'}</span>
+        ${ last.adminResponse ? `<div class="banner good" style="margin-top:14px;"><div><strong>Administrator response:</strong><br>${escapeHtml(last.adminResponse)}</div></div>` : `<div class="hint" style="margin-top:12px;">No response yet from the administrator.</div>` }
+      ` : `<div class="hint">You haven't submitted a recommendation request to the administrator yet.</div>` }
+    </div>
+  </div>`;
+}
+
+function tabQualifications(){
+  const p = state.profile;
+  return `
+  ${stepperHTML()}
+  <div class="card">
+    <div class="section-title">Principal subjects &amp; grades</div>
+    <div class="hint" style="margin-bottom:14px;">Select the subjects you offered and your grade. This information feeds directly into the recommendation engine.</div>
+    <div class="subject-grid">
+      ${SUBJECTS.map(s=>{
+        const on = !!p.subjects[s];
+        const grade = on ? p.subjects[s] : "";
+        return `<div class="subject-item ${on?'on':''}">
+          <label><input type="checkbox" ${on?'checked':''} onchange="toggleSubject('${escapeAttr(s)}', this.checked)"/> ${s}</label>
+          ${on?`<select onchange="setGrade('${escapeAttr(s)}', this.value)">
+            ${["A","B","C","D","E","O","F"].map(g=>`<option ${grade===g?'selected':''}>${g}</option>`).join("")}
+          </select>`:""}
+        </div>`;
+      }).join("")}
+    </div>
+    <div style="display:flex; justify-content:space-between; margin-top:22px;">
+      <button class="btn btn-ghost" onclick="setAppTab('profile')">← Back</button>
+      <button class="btn btn-gold" onclick="saveProfileAnd('interests')">Save &amp; continue</button>
+    </div>
+  </div>`;
+}
+
+function tabInterests(){
+  const p = state.profile;
+  return `
+  ${stepperHTML()}
+  <div class="card">
+    <div class="section-title">Interests &amp; skills</div>
+    <div class="hint" style="margin-bottom:12px;">Choose the areas that best describe what you enjoy or are good at.</div>
+    <div class="chip-grid" style="margin-bottom:22px;">
+      ${INTEREST_TAGS.map(t=>`<button type="button" class="chip ${p.interests.includes(t)?'on':''}" onclick="toggleInterest('${escapeAttr(t)}')">${t}</button>`).join("")}
+    </div>
+    <div class="section-title">Career aspiration</div>
+    <div class="field"><textarea rows="3" placeholder="e.g. I would like to become a software engineer working on health-tech products." oninput="setAspiration(this.value)">${escapeHtml(p.aspiration||"")}</textarea></div>
+    <div style="display:flex; justify-content:space-between; margin-top:14px;">
+      <button class="btn btn-ghost" onclick="setAppTab('qualifications')">← Back</button>
+      <button class="btn btn-gold" onclick="saveProfileAnd('recommendations', true)">Generate recommendations</button>
+    </div>
+  </div>`;
+}
+
+function tabRecommendations(){
+  const p = state.profile;
+  const subjCount = Object.keys(p.subjects).length;
+  if(subjCount===0 || p.interests.length===0){
+    return `${stepperHTML()}
+    <div class="banner warn">Complete your academic qualifications and interests first so the AI engine has enough information to generate a recommendation.</div>
+    <button class="btn btn-gold" onclick="setAppTab('qualifications')">Complete profile</button>`;
+  }
+  const results = computeRecommendations(p, state.programmes);
+  state.recommendations = results;
+  const primary = results[0];
+  const alternatives = results.slice(1,4).filter(r=>r.match>0);
+  const lastReq = (state.requests||[]).filter(r=>r.applicantEmail===state.currentUser.email).sort((a,b)=>b.submittedAt-a.submittedAt)[0];
+  const alreadySentRecently = lastReq && (Date.now()-lastReq.submittedAt < 1000*60*60*24) ;
+  return `
+  ${stepperHTML()}
+  <div class="card">
+    <div class="section-title">AI-generated recommendation — Figure 4.6</div>
+    <div class="rec-primary">
+      <div>${gaugeSVG(primary.match)}</div>
+      <div style="flex:1; min-width:220px;">
+        <h3 style="font-size:20px;">${primary.name}</h3>
+        <div class="hint" style="margin-top:2px;">${primary.university}</div>
+        <div style="margin-top:10px; font-size:13.5px; color:var(--slate); line-height:1.6;">
+          This programme was ranked highest based on your subject combination, interests and stated career aspiration.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">Alternative programmes — Figure 4.7</div>
+    ${ alternatives.length ? alternatives.map(a=>`
+      <div class="rec-alt">
+        <div><strong>${a.name}</strong><div class="hint">${a.university}</div></div>
+        <div class="mono" style="font-weight:700;">${a.match}%</div>
+      </div>`).join("") : `<div class="hint">No strong alternative programmes were found for this profile — consider broadening your interests.</div>`}
+  </div>
+  <div class="card no-print">
+    <div class="section-title">Next step</div>
+    <div style="font-size:13.5px; color:var(--slate); margin-bottom:14px; line-height:1.6;">
+      Send this recommendation to the administrator for review. This will notify
+      <strong>${ADMIN_EMAIL}</strong> and log your request in the admin dashboard.
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn btn-gold" onclick="submitRequestToAdmin()">Send request to administrator</button>
+      <button class="btn btn-ghost" onclick="setAppTab('report')">View full report</button>
+    </div>
+    ${ alreadySentRecently ? `<div class="hint" style="margin-top:10px;">You already sent a request in the last 24 hours (status: ${lastReq.status}).</div>` : ""}
+  </div>`;
+}
+
+function tabReport(){
+  const p = state.profile;
+  if(!state.recommendations){
+    const subjCount = Object.keys(p.subjects).length;
+    if(subjCount===0 || p.interests.length===0){
+      return `<div class="banner warn">Complete your profile and generate recommendations first.</div>
+      <button class="btn btn-gold" onclick="setAppTab('qualifications')">Complete profile</button>`;
+    }
+    state.recommendations = computeRecommendations(p, state.programmes);
+  }
+  const results = state.recommendations;
+  const primary = results[0];
+  const alternatives = results.slice(1,4).filter(r=>r.match>0);
+  const subjList = Object.entries(p.subjects).map(([s,g])=>`${s} (${g})`).join(", ") || "—";
+  return `
+  <div class="card" id="printableReport">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+      <div>
+        <div class="section-title">Recommendation report</div>
+        <h3 style="font-size:20px;">${state.currentUser.name}</h3>
+        <div class="hint">${state.currentUser.email} · Generated ${new Date().toLocaleDateString()}</div>
+      </div>
+      <div class="no-print">${logoSVG(38)}</div>
+    </div>
+    <div style="height:1px; background:var(--line); margin:18px 0;"></div>
+    <table>
+      <tr><td style="width:180px;color:var(--slate);">Subjects offered</td><td>${subjList}</td></tr>
+      <tr><td style="color:var(--slate);">Interests</td><td>${p.interests.join(", ")||"—"}</td></tr>
+      <tr><td style="color:var(--slate);">Career aspiration</td><td>${escapeHtml(p.aspiration)||"—"}</td></tr>
+    </table>
+    <div style="height:1px; background:var(--line); margin:18px 0;"></div>
+    <div class="section-title">Recommended programme</div>
+    <div style="font-size:17px; font-weight:700; margin-bottom:2px;">${primary.name} <span class="mono" style="color:var(--gold-dark); font-weight:700;">— ${primary.match}% match</span></div>
+    <div class="hint" style="margin-bottom:16px;">${primary.university}</div>
+    <div class="section-title">Alternative programmes</div>
+    ${alternatives.length ? `<table><tr><th>Programme</th><th>University</th><th>Match</th></tr>${alternatives.map(a=>`<tr><td>${a.name}</td><td>${a.university}</td><td class="mono">${a.match}%</td></tr>`).join("")}</table>` : `<div class="hint">None identified.</div>`}
+    <div style="height:1px; background:var(--line); margin:18px 0;"></div>
+    <div class="hint" style="line-height:1.6;">
+      This report is generated for decision-support purposes and does not constitute university admission.
+      Applicants should confirm admission requirements directly with the relevant university.
+    </div>
+  </div>
+  <div class="no-print" style="margin-top:16px; display:flex; gap:10px;">
+    <button class="btn btn-gold" onclick="window.print()">Print / save as PDF</button>
+    <button class="btn btn-ghost" onclick="setAppTab('recommendations')">← Back to recommendations</button>
+  </div>`;
+}
+
+/* ---- applicant profile handlers ---- */
+function toggleSubject(subj, on){
+  if(on) state.profile.subjects[subj] = state.profile.subjects[subj] || "B";
+  else delete state.profile.subjects[subj];
+  render();
+}
+window.toggleSubject = toggleSubject;
+function setGrade(subj, grade){ state.profile.subjects[subj]=grade; }
+window.setGrade = setGrade;
+function toggleInterest(tag){
+  const i = state.profile.interests.indexOf(tag);
+  if(i>-1) state.profile.interests.splice(i,1); else state.profile.interests.push(tag);
+  render();
+}
+window.toggleInterest = toggleInterest;
+function setAspiration(v){ state.profile.aspiration = v; }
+window.setAspiration = setAspiration;
+
+async function persistProfile(){
+  const idx = state.users.findIndex(u=>u.email===state.currentUser.email);
+  if(idx>-1){ state.users[idx].profile = state.profile; await setShared("users", state.users); }
+}
+async function saveProfileAnd(tab){
+  await persistProfile();
+  setAppTab(tab);
+}
+window.saveProfileAnd = saveProfileAnd;
+
+async function submitRequestToAdmin(){
+  await persistProfile();
+  const results = computeRecommendations(state.profile, state.programmes);
+  const req = {
+    id: "req_"+Date.now(),
+    applicantName: state.currentUser.name,
+    applicantEmail: state.currentUser.email,
+    applicantPhone: state.currentUser.phone,
+    profile: state.profile,
+    primary: results[0],
+    alternatives: results.slice(1,4).filter(r=>r.match>0),
+    submittedAt: Date.now(),
+    status: "pending",
+    adminResponse: null,
+  };
+  state.requests.unshift(req);
+  await setShared("requests", state.requests);
+
+  const subject = `New course recommendation request — ${state.currentUser.name}`;
+  const body = [
+    `A new applicant request has been submitted on Compass.`,
+    ``,
+    `Applicant: ${state.currentUser.name}`,
+    `Email: ${state.currentUser.email}`,
+    `Phone: ${state.currentUser.phone||"—"}`,
+    ``,
+    `Top recommendation: ${results[0].name} (${results[0].match}% match)`,
+    `Alternatives: ${req.alternatives.map(a=>a.name+" ("+a.match+"%)").join(", ")||"none"}`,
+    ``,
+    `Please open the Compass admin dashboard to review and respond to this request.`
+  ].join("\n");
+  mailtoNotifyAdmin(subject, body);
+
+  showToast("Request sent. Your email app should have opened a draft to " + ADMIN_EMAIL + " — please hit send there. The request has also been logged for the administrator.", 6000);
+  render();
+}
+window.submitRequestToAdmin = submitRequestToAdmin;
+
+function logout(){
+  setPersonal("session", null);
+  state = {view:"landing", role:null, currentUser:null, profile:null, users:state.users, programmes:state.programmes, requests:state.requests};
+  render();
+}
+window.logout = logout;
+
+/* ---------------- ADMIN SHELL (Figure 4.9) ---------------- */
+function adminSideLinks(){
+  const items = [["overview","Overview"],["requests","Requests"],["programmes","Programmes"],["users","Applicants"]];
+  return items.map(([k,label])=>`<button class="side-link ${state.adminTab===k?'active':''}" onclick="setAdminTab('${k}')">${label}</button>`).join("");
+}
+function setAdminTab(tab){ state.adminTab=tab; render(); }
+window.setAdminTab = setAdminTab;
+
+function viewAdminShell(){
+  const titles = {overview:"System overview", requests:"Applicant requests", programmes:"Manage programmes", users:"Registered applicants"};
+  let body="";
+  if(state.adminTab==="overview") body = adminOverview();
+  else if(state.adminTab==="requests") body = adminRequests();
+  else if(state.adminTab==="programmes") body = adminProgrammes();
+  else if(state.adminTab==="users") body = adminUsers();
+  return `
+  <div class="app-shell">
+    <div class="sidebar no-print">
+      <div class="brand"><div class="brand-mark">${logoSVG(30)}</div><div><div class="brand-name">Compass</div><div class="brand-tag">Administration module</div></div></div>
+      <div class="side-divider"></div>
+      ${adminSideLinks()}
+      <div class="side-divider"></div>
+      <button class="side-link" onclick="logout()">Log out</button>
+      <div class="side-foot">Signed in as<br><strong style="color:#E4E9F2;">${state.currentUser?.name||"Administrator"}</strong></div>
+    </div>
+    <div class="main">
+      <div class="topbar no-print">
+        <div><h2>${titles[state.adminTab]}</h2><div class="fig-ref">Figure 4.9 — Administrator dashboard</div></div>
+        <div class="role-pill">Administrator</div>
+      </div>
+      <div class="content">${body}</div>
+    </div>
+  </div>`;
+}
+
+function adminOverview(){
+  const pending = state.requests.filter(r=>r.status==="pending").length;
+  return `
+  <div class="banner">
+    New applicant requests trigger a pre-filled email draft to <strong>${ADMIN_EMAIL}</strong> from the
+    applicant's device. A copy of every request is also logged here — this dashboard is the reliable
+    place to check for and respond to requests.
+  </div>
+  <div class="stat-row">
+    <div class="stat-box"><div class="num">${state.users.length}</div><div class="lbl">Registered applicants</div></div>
+    <div class="stat-box"><div class="num">${state.requests.length}</div><div class="lbl">Total requests</div></div>
+    <div class="stat-box"><div class="num">${pending}</div><div class="lbl">Pending review</div></div>
+    <div class="stat-box"><div class="num">${state.programmes.length}</div><div class="lbl">Programmes on file</div></div>
+  </div>
+  <div class="card">
+    <div class="section-title">Recent requests</div>
+    ${ state.requests.length ? `<table><tr><th>Applicant</th><th>Top match</th><th>Submitted</th><th>Status</th></tr>
+      ${state.requests.slice(0,6).map(r=>`<tr><td>${r.applicantName}</td><td>${r.primary?r.primary.name:"—"}</td><td>${new Date(r.submittedAt).toLocaleString()}</td>
+      <td><span class="badge ${r.status==='responded'?'badge-responded':'badge-pending'}">${r.status}</span></td></tr>`).join("")}</table>`
+      : `<div class="hint">No requests yet.</div>` }
+  </div>`;
+}
+
+function adminRequests(){
+  if(!state.requests.length) return `<div class="hint">No applicant requests have been submitted yet.</div>`;
+  return state.requests.map(r=>`
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h3 style="font-size:16px;">${r.applicantName}</h3>
+          <div class="hint">${r.applicantEmail} · ${r.applicantPhone||"—"}</div>
+        </div>
+        <span class="badge ${r.status==='responded'?'badge-responded':'badge-pending'}">${r.status}</span>
+      </div>
+      <div style="height:1px; background:var(--line); margin:14px 0;"></div>
+      <div class="grid-2">
+        <div>
+          <div class="section-title">Profile submitted</div>
+          <div style="font-size:13px; color:var(--slate); line-height:1.6;">
+            <strong>Subjects:</strong> ${Object.entries(r.profile.subjects).map(([s,g])=>`${s} (${g})`).join(", ")||"—"}<br>
+            <strong>Interests:</strong> ${r.profile.interests.join(", ")||"—"}<br>
+            <strong>Aspiration:</strong> ${escapeHtml(r.profile.aspiration)||"—"}
+          </div>
+        </div>
+        <div>
+          <div class="section-title">AI recommendation</div>
+          <div style="font-size:13px; color:var(--slate); line-height:1.6;">
+            <strong>${r.primary?r.primary.name:"—"}</strong> (${r.primary?r.primary.match:0}% match)<br>
+            Alternatives: ${(r.alternatives||[]).map(a=>a.name+" ("+a.match+"%)").join(", ")||"none"}
+          </div>
+        </div>
+      </div>
+      <div style="height:1px; background:var(--line); margin:14px 0;"></div>
+      <div class="section-title">Respond to applicant</div>
+      <textarea id="resp_${r.id}" rows="2" placeholder="Write a response for the applicant..." style="width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font-family:inherit; font-size:13.5px;">${escapeHtml(r.adminResponse||"")}</textarea>
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <button class="btn btn-gold btn-sm" onclick="respondToRequest('${r.id}')">Save &amp; email applicant</button>
+        ${ r.status!=="responded" ? `<button class="btn btn-ghost btn-sm" onclick="markResponded('${r.id}')">Mark as responded</button>` : "" }
+      </div>
+    </div>
+  `).join("");
+}
+
+async function respondToRequest(id){
+  const ta = document.getElementById("resp_"+id);
+  const text = ta ? ta.value.trim() : "";
+  const req = state.requests.find(r=>r.id===id);
+  if(!req) return;
+  req.adminResponse = text;
+  req.status = "responded";
+  await setShared("requests", state.requests);
+  const subject = `Update on your Compass course recommendation request`;
+  const body = `Hello ${req.applicantName},\n\n${text || "Your request has been reviewed."}\n\nRegards,\nCompass Administration`;
+  const mailUrl = `mailto:${req.applicantEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  try{ window.open(mailUrl, "_blank"); }catch(e){}
+  showToast("Response saved. An email draft to the applicant has been opened for you to send.", 5000);
+  render();
+}
+window.respondToRequest = respondToRequest;
+
+async function markResponded(id){
+  const req = state.requests.find(r=>r.id===id);
+  if(!req) return;
+  req.status = "responded";
+  await setShared("requests", state.requests);
+  render();
+}
+window.markResponded = markResponded;
+
+function adminProgrammes(){
+  return `
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="section-title" style="margin:0;">Academic programmes (${state.programmes.length})</div>
+      <button class="btn btn-gold btn-sm" onclick="startNewProgramme()">+ Add programme</button>
+    </div>
+  </div>
+  ${state.editingProgId==="new" ? programmeForm(null) : ""}
+  ${state.programmes.map(p=> p.id===state.editingProgId ? programmeForm(p) : `
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <div>
+          <h3 style="font-size:16px;">${p.name}</h3>
+          <div class="hint">${p.university}</div>
+          <div style="font-size:12.5px; color:var(--slate); margin-top:6px;">
+            Subjects: ${p.subjects.join(", ")} · Interests: ${p.interests.join(", ")}<br>
+            Careers: ${p.careers.join(", ")}
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:flex-start;">
+          <button class="btn btn-ghost btn-sm" onclick="editProgramme('${p.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteProgramme('${p.id}')">Delete</button>
+        </div>
+      </div>
+    </div>`).join("")}
+  `;
+}
+
+function programmeForm(p){
+  const isNew = !p;
+  p = p || {id:null, name:"", university:"", subjects:[], interests:[], careers:[]};
+  return `
+  <div class="card" style="border-color:var(--gold-dark);">
+    <div class="section-title">${isNew?"New programme":"Edit programme"}</div>
+    <div class="field-row">
+      <div class="field"><label>Programme name</label><input id="pf_name" value="${escapeAttr(p.name)}" placeholder="e.g. Bachelor of Statistics"/></div>
+      <div class="field"><label>University</label><input id="pf_university" value="${escapeAttr(p.university)}" placeholder="e.g. Makerere University"/></div>
+    </div>
+    <div class="field"><label>Required / relevant subjects (comma separated)</label><input id="pf_subjects" value="${escapeAttr(p.subjects.join(', '))}" placeholder="Mathematics, Physics"/></div>
+    <div class="field"><label>Related interest tags (comma separated)</label><input id="pf_interests" value="${escapeAttr(p.interests.join(', '))}" placeholder="Technology & Computing"/></div>
+    <div class="field"><label>Career keywords (comma separated)</label><input id="pf_careers" value="${escapeAttr(p.careers.join(', '))}" placeholder="engineer, analyst"/></div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-gold btn-sm" onclick="saveProgramme('${p.id||''}')">Save programme</button>
+      <button class="btn btn-ghost btn-sm" onclick="cancelEditProgramme()">Cancel</button>
+    </div>
+  </div>`;
+}
+
+function startNewProgramme(){ state.editingProgId="new"; render(); }
+window.startNewProgramme = startNewProgramme;
+function editProgramme(id){ state.editingProgId=id; render(); }
+window.editProgramme = editProgramme;
+function cancelEditProgramme(){ state.editingProgId=null; render(); }
+window.cancelEditProgramme = cancelEditProgramme;
+
+async function saveProgramme(id){
+  const name = document.getElementById("pf_name").value.trim();
+  const university = document.getElementById("pf_university").value.trim();
+  const subjects = document.getElementById("pf_subjects").value.split(",").map(s=>s.trim()).filter(Boolean);
+  const interests = document.getElementById("pf_interests").value.split(",").map(s=>s.trim()).filter(Boolean);
+  const careers = document.getElementById("pf_careers").value.split(",").map(s=>s.trim()).filter(Boolean);
+  if(!name){ showToast("Programme name is required."); return; }
+  if(id){
+    const idx = state.programmes.findIndex(p=>p.id===id);
+    state.programmes[idx] = {...state.programmes[idx], name, university, subjects, interests, careers};
+  } else {
+    state.programmes.push({id:"p_"+Date.now(), name, university, subjects, interests, careers});
+  }
+  await setShared("programmes", state.programmes);
+  state.editingProgId=null;
+  showToast("Programme saved.");
+  render();
+}
+window.saveProgramme = saveProgramme;
+
+async function deleteProgramme(id){
+  state.programmes = state.programmes.filter(p=>p.id!==id);
+  await setShared("programmes", state.programmes);
+  render();
+}
+window.deleteProgramme = deleteProgramme;
+
+function adminUsers(){
+  if(!state.users.length) return `<div class="hint">No applicants have registered yet.</div>`;
+  return `<div class="card"><table>
+    <tr><th>Name</th><th>Email</th><th>Phone</th><th>Registered</th><th>Profile complete</th></tr>
+    ${state.users.map(u=>`<tr><td>${u.name}</td><td>${u.email}</td><td>${u.phone||"—"}</td><td>${new Date(u.registeredAt).toLocaleDateString()}</td>
+    <td>${u.profile && Object.keys(u.profile.subjects||{}).length && (u.profile.interests||[]).length ? "Yes":"No"}</td></tr>`).join("")}
+  </table></div>`;
+}
+
+/* ---------------- utils ---------------- */
+function escapeHtml(str){
+  if(!str) return "";
+  return str.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escapeAttr(str){ return escapeHtml(str); }
+
+/* ---------------- form bindings ---------------- */
+function bindGlobalHandlers(){
+  const rf = document.getElementById("registerForm");
+  if(rf){
+    rf.onsubmit = async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(rf);
+      const name=fd.get("name").trim(), email=fd.get("email").trim().toLowerCase(), phone=fd.get("phone").trim(), password=fd.get("password");
+      const errEl = document.getElementById("regError");
+      if(state.users.find(u=>u.email===email)){
+        errEl.style.display="block"; errEl.textContent="An account with this email already exists."; return;
+      }
+      const user = {name,email,phone,password,registeredAt:Date.now(), profile:emptyProfile()};
+      state.users.push(user);
+      await setShared("users", state.users);
+      state.currentUser=user; state.role="applicant"; state.profile=user.profile; state.appTab="profile";
+      await setPersonal("session", {role:"applicant", email});
+      showToast("Account created. Welcome, "+name+".");
+      nav("app");
+    };
+  }
+  const lf = document.getElementById("loginForm");
+  if(lf){
+    lf.onsubmit = async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(lf);
+      const email=fd.get("email").trim().toLowerCase(), password=fd.get("password");
+      const errEl = document.getElementById("loginError");
+      const user = state.users.find(u=>u.email===email && u.password===password);
+      if(!user){ errEl.style.display="block"; errEl.textContent="Incorrect email or password."; return; }
+      state.currentUser=user; state.role="applicant"; state.profile=user.profile||emptyProfile(); state.appTab="profile";
+      await setPersonal("session", {role:"applicant", email});
+      nav("app");
+    };
+  }
+  const af = document.getElementById("adminLoginForm");
+  if(af){
+    af.onsubmit = (e)=>{
+      e.preventDefault();
+      const fd = new FormData(af);
+      const name=fd.get("name").trim(), code=fd.get("code");
+      const errEl = document.getElementById("adminError");
+      if(code!==ADMIN_CODE){ errEl.style.display="block"; errEl.textContent="Incorrect access code."; return; }
+      state.currentUser = {name: name || "Administrator", email: ADMIN_EMAIL};
+      state.role="admin"; state.adminTab="overview";
+      nav("admin");
+    };
+  }
+}
+
+// ---- fake storage polyfill (in-memory) ----
+if(!window.storage){
+  const mem = {shared:{}, personal:{}};
+  window.storage = {
+    get: async (key, shared)=>{
+      const store = shared ? mem.shared : mem.personal;
+      const val = store[key];
+      return val ? {value: val} : null;
+    },
+    set: async (key, value, shared)=>{
+      const store = shared ? mem.shared : mem.personal;
+      store[key] = value;
+      return true;
+    }
+  };
+}
+
+init();
+</script>
+</body>
+</html>
